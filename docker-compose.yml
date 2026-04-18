@@ -1,0 +1,24 @@
+version: "3.8"
+
+services:
+  pravah-bridge:
+    build:
+      context: ./observability-service
+      dockerfile: Dockerfile
+    container_name: hias-pravah-bridge
+    ports:
+      - "8080:8080"
+    volumes:
+      - ./logs:/app/logs
+    command: python pravah_bridge.py
+    
+  observability-simulator:
+    build:
+      context: ./observability-service
+      dockerfile: Dockerfile
+    container_name: hias-obs-simulator
+    depends_on:
+      - pravah-bridge
+    environment:
+      - PRAVAH_BRIDGE_URL=http://pravah-bridge:8080/events
+    command: sh -c "sleep 3 && python -m app.main"
