@@ -1,6 +1,7 @@
-from pydantic import BaseModel, Field, root_validator
-from typing import Dict, Any, Optional, Literal
 from datetime import datetime, timezone
+from typing import Any, Dict, Literal, Optional
+
+from pydantic import BaseModel, Field
 
 def get_utc_now():
     return datetime.now(timezone.utc).isoformat()

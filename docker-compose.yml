@@ -1,5 +1,3 @@
-version: "3.8"
-
 services:
   pravah-bridge:
     build:
@@ -8,17 +6,40 @@ services:
     container_name: hias-pravah-bridge
     ports:
       - "8080:8080"
+    environment:
+      HIAS_LOG_DIR: /app/logs
+      PORT: 8080
+      PYTHONUNBUFFERED: "1"
     volumes:
       - ./logs:/app/logs
     command: python pravah_bridge.py
-    
+    healthcheck:
+      test:
+        [
+          "CMD",
+          "python",
+          "-c",
+          "import urllib.request; urllib.request.urlopen('http://127.0.0.1:8080/health')",
+        ]
+      interval: 5s
+      timeout: 3s
+      retries: 10
+      start_period: 5s
+
   observability-simulator:
     build:
       context: ./observability-service
       dockerfile: Dockerfile
     container_name: hias-obs-simulator
     depends_on:
-      - pravah-bridge
+      pravah-bridge:
+        condition: service_healthy
     environment:
-      - PRAVAH_BRIDGE_URL=http://pravah-bridge:8080/events
-    command: sh -c "sleep 3 && python -m app.main"
+      HIAS_LOG_DIR: /app/logs
+      PRAVAH_BRIDGE_URL: http://pravah-bridge:8080/events
+      RUN_COUNT: 25
+      RUN_INTERVAL_SECONDS: 0.2
+      PYTHONUNBUFFERED: "1"
+    volumes:
+      - ./logs:/app/logs
+    command: python -m app.main
